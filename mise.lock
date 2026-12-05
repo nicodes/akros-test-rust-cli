@@ -24,14 +24,14 @@ url_api = "https://api.github.com/repos/cli/cli/releases/assets/312497351"
 provenance = "github-attestations"
 
 [[tools."github:nicodes/akros"]]
-version = "0.0.1"
+version = "0.0.3"
 backend = "github:nicodes/akros"
-specifiers = ["0.0.1"]
+specifiers = ["0.0.3"]
 
 [tools."github:nicodes/akros"."platforms.linux-x64"]
-checksum = "sha256:1b9c572354fcf0c979a7ec14528b3dd914b4f35291f5916721714b1023a236a6"
-url = "https://github.com/nicodes/akros/releases/download/v0.0.1/akros-v0.0.1-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/nicodes/akros/releases/assets/838288103"
+checksum = "sha256:7fc7eb1989e45f7c18b9bf17ac24b77c69487806308a4c5d6958a6fae32569c2"
+url = "https://github.com/nicodes/akros/releases/download/v0.0.3/akros-v0.0.3-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/nicodes/akros/releases/assets/838492842"
 provenance = "github-attestations"
 
 [[tools.rust]]
