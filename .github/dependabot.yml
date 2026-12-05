@@ -16,7 +16,7 @@ updates:
         patterns: ["*"]
         exclude-patterns: ["nicodes/akros*"]
   - package-ecosystem: cargo
-    directory: /
+    directories: [/, /crates/api]
     schedule:
       interval: weekly
       day: monday
