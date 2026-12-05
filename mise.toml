@@ -1,5 +1,5 @@
 [tools]
-"github:nicodes/akros" = "0.0.1"
+"github:nicodes/akros" = "0.0.3"
 gh = "2.83.0"
 rust = { version = "1.94.0", profile = "minimal", components = ["clippy", "rustfmt"] }
 "aqua:rustsec/rustsec/cargo-audit" = "0.23.0"
@@ -13,7 +13,12 @@ run = "printf '%s\\n' 'mise run setup  Prepare pinned tools and dependencies' 'm
 
 [tasks.setup]
 description = "Prepare pinned tools and dependencies"
-run = ["mise install", "cargo fetch --locked", "cargo fetch --locked --manifest-path crates/api/Cargo.toml", "akros --fetch"]
+run = [
+    "mise install --locked",
+    "mise exec -- cargo fetch --locked",
+    "mise exec -- cargo fetch --locked --manifest-path crates/api/Cargo.toml",
+    "mise exec -- akros --fetch",
+]
 
 [tasks.fmt]
 description = "Apply formatting"
