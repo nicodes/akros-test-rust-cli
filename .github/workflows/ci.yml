@@ -75,4 +75,3 @@ jobs:
           set -euo pipefail
           test "$(git show -s --format=%T HEAD)" = "$AKROS_TREE"
           git diff --quiet HEAD --
-# Fixture workflow token proof
