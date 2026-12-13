@@ -3,3 +3,8 @@ stack = "rust-cli"
 
 [merge]
 validate_stale = true
+
+[project]
+name = "Akros"
+kind = "tool"
+component = "fixture"

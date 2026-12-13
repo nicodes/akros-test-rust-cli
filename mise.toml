@@ -1,5 +1,5 @@
 [tools]
-"github:nicodes/akros" = "0.0.3"
+"github:nicodes/akros" = "0.6.0"
 gh = "2.83.0"
 rust = { version = "1.94.0", profile = "minimal", components = ["clippy", "rustfmt"] }
 "aqua:rustsec/rustsec/cargo-audit" = "0.23.0"
