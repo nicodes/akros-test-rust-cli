@@ -1,0 +1,31 @@
+name: audit trial
+on:
+  pull_request:
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.akros
+      - name: Build Akros from its branch, with the pin of this repository
+        run: |
+          git clone -q --depth=1 -b audit-against-base https://github.com/nicodes/akros "$RUNNER_TEMP/akros"
+          cd "$RUNNER_TEMP/akros"
+          AKROS_BUILD_SHA=cfba05f1eca634747a65ee57b1c6eacf759cc2a7 cargo build --locked --release -p akros
+      - name: Tools
+        run: mise use -g gitleaks@8.30.1 && mise install
+      - name: Fetch the parent commit as the action does
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git log --oneline
+          bash "$RUNNER_TEMP/akros/actions/app/fetch-parent.sh"
+          git cat-file -p HEAD
+      - name: Audit
+        run: mise exec -- "$RUNNER_TEMP/akros/target/release/akros" recipe security --cargo audit --cargo clean
