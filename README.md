@@ -8,3 +8,4 @@ cargo build --locked --release
 cargo test --locked
 ```
 End-to-end fixture for the Akros Rust CLI recipe.
+An unrelated change.
