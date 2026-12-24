@@ -1,0 +1,45 @@
+name: Dispatch fixture deployment
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Verification path to measure
+        type: choice
+        options: [dependency, observer]
+        required: true
+      source:
+        description: Exact fixture main revision
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  dispatch:
+    name: Dispatch fixture deployment
+    if: github.repository == 'nicodes/akros-test-rust-cli' && github.ref == 'refs/heads/main' && inputs.source == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    outputs:
+      run-id: ${{ steps.dispatch.outputs.run_id }}
+    steps:
+      - name: Retain the dispatch receipt
+        id: dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: ${{ inputs.candidate }}
+        shell: bash
+        run: |
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$CANDIDATE" == dependency || "$CANDIDATE" == observer ]]
+          response=$(gh api --method POST \
+            -H 'X-GitHub-Api-Version: 2026-03-10' \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/fixture-observer-deploy.yml/dispatches" \
+            -f ref=main -f "inputs[source]=$GITHUB_SHA" -f "inputs[candidate]=$CANDIDATE")
+          run_id=$(jq -er '.workflow_run_id | select(type == "number" and . > 0 and . == floor)' <<< "$response")
+          [[ "$run_id" =~ ^[1-9][0-9]{0,17}$ ]]
+          printf 'run_id=%s\n' "$run_id" >> "$GITHUB_OUTPUT"
+          jq -n --arg candidate "$CANDIDATE" --arg source "$GITHUB_SHA" \
+            --argjson run_id "$run_id" '{candidate:$candidate, source:$source, run_id:$run_id}'

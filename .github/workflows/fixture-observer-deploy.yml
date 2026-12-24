@@ -1,0 +1,48 @@
+name: Fixture deployment
+run-name: Fixture deployment (${{ inputs.candidate }})
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Verification path to measure
+        type: choice
+        options: [dependency, observer]
+        required: true
+      source:
+        description: Exact fixture main revision
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: Deploy fixture
+    if: >-
+      github.repository == 'nicodes/akros-test-rust-cli' &&
+      github.ref == 'refs/heads/main' && inputs.source == github.sha &&
+      (inputs.candidate == 'dependency' || inputs.candidate == 'observer')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Simulate fixture deployment
+        shell: bash
+        run: |
+          sleep 20
+          printf 'Fixture source %s deployed\n' "$GITHUB_SHA"
+  verify:
+    name: Verify fixture source
+    needs: deploy
+    if: inputs.candidate == 'dependency' && needs.deploy.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Verify the successful dependency
+        shell: bash
+        run: |
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          jq -n --arg source "$GITHUB_SHA" --argjson run_id "$GITHUB_RUN_ID" \
+            --argjson run_attempt "$GITHUB_RUN_ATTEMPT" \
+            '{source:$source, run_id:$run_id, run_attempt:$run_attempt, deploy_job:"success"}'
