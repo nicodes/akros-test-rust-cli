@@ -1,0 +1,74 @@
+name: Verify fixture
+on:
+  workflow_run:
+    workflows: [Fixture deployment]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact fixture main revision
+        type: string
+        required: true
+      run_id:
+        description: Deployment run ID from the dispatch response
+        type: string
+        required: true
+      attempt:
+        description: Exact completed deployment attempt
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Verify fixture source
+    if: >-
+      github.repository == 'nicodes/akros-test-rust-cli' &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.source == github.sha) ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.display_title == 'Fixture deployment (observer)' &&
+        github.event.workflow_run.path == '.github/workflows/fixture-observer-deploy.yml' &&
+        github.event.workflow_run.event == 'workflow_dispatch' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_sha == github.sha &&
+        github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    steps:
+      - name: Verify the exact completed attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          UPSTREAM_ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.attempt }}
+        shell: bash
+        run: |
+          [[ "$UPSTREAM_RUN_ID" =~ ^[1-9][0-9]{0,17}$ ]]
+          [[ "$UPSTREAM_ATTEMPT" =~ ^[1-9][0-9]{0,8}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          api_version='X-GitHub-Api-Version: 2026-03-10'
+          workflow_path='.github/workflows/fixture-observer-deploy.yml'
+          workflow_id=$(gh api -H "$api_version" \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/fixture-observer-deploy.yml" --jq .id)
+          attempt=$(gh api -H "$api_version" \
+            "repos/$GITHUB_REPOSITORY/actions/runs/$UPSTREAM_RUN_ID/attempts/$UPSTREAM_ATTEMPT")
+          jq -e \
+            --arg id "$UPSTREAM_RUN_ID" --arg attempt "$UPSTREAM_ATTEMPT" \
+            --arg workflow_id "$workflow_id" --arg path "$workflow_path" \
+            --arg source "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              select(
+                (.id | tostring) == $id and (.run_attempt | tostring) == $attempt and
+                (.workflow_id | tostring) == $workflow_id and .path == $path and
+                .head_sha == $source and .head_branch == "main" and
+                .repository.full_name == $repo and .head_repository.full_name == $repo and
+                .event == "workflow_dispatch" and .display_title == "Fixture deployment (observer)" and
+                .status == "completed" and .conclusion == "success"
+              )
+              | {run_id:.id, run_attempt, workflow_id, path, head_sha, head_branch,
+                 repository:.repository.full_name, event, status, conclusion}
+            ' <<< "$attempt"
